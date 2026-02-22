@@ -8,9 +8,13 @@ import { createWorker } from 'tesseract.js';
 // OCR — Image to text via Tesseract.js v5
 // ============================================
 async function extractText(imageFile) {
-  // v5 API: pass language to createWorker directly
+  // v5+ API: pass language to createWorker directly
+  console.log('[OCR] Starting Tesseract worker...');
+  console.log('[OCR] Input type:', typeof imageFile, imageFile instanceof Blob ? 'Blob' : imageFile instanceof File ? 'File' : typeof imageFile === 'string' ? 'string/dataURL' : 'unknown');
   const worker = await createWorker('eng');
   const { data } = await worker.recognize(imageFile);
+  console.log('[OCR] Result text length:', data.text?.length, 'confidence:', data.confidence);
+  console.log('[OCR] First 200 chars:', data.text?.slice(0, 200));
   await worker.terminate();
   return {
     text: data.text || '',
@@ -231,10 +235,11 @@ async function analyzeMedicalDocument(input, language = 'English') {
   let ocrConfidence = null;
   let ocrWarning = null;
 
-  if (typeof input === 'string') {
+  if (typeof input === 'string' && !input.startsWith('data:image')) {
     rawText = input;
   } else {
-    // Blob, File, or image path
+    // Image input — data URL, Blob, or File — run OCR
+    // Tesseract.js accepts data URLs directly, no conversion needed
     const ocrResult = await extractText(input);
     rawText = ocrResult.text;
     ocrConfidence = ocrResult.confidence;
